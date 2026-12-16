@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Activity, BarChart3, CalendarDays, ChevronDown, CircleHelp, Crosshair, Gauge, LayoutDashboard, Search, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Trophy, X } from 'lucide-react';
 
 const fixtures = [
