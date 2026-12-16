@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, BarChart3, CalendarDays, ChevronDown, CircleHelp, Crosshair, Gauge, LayoutDashboard, Search, ShieldCheck, SlidersHorizontal, Sparkles, TrendingUp, Trophy, X } from 'lucide-react';
 
-const leagues = ['All leagues'];
 const formColor = (v) => v === 'W' ? 'win' : v === 'D' ? 'draw' : 'loss';
 const liveStatuses = ['1H', 'HT', '2H', 'ET', 'P', 'LIVE', 'BT'];
 
@@ -51,6 +50,7 @@ function App() {
 
   const analyse = (fixture) => { setSelected(fixture); setMenuOpen(false); };
   const liveCount = fixtures.filter(f => f.status === 'Live').length;
+  const leagues = ['All leagues', ...Array.from(new Set(fixtures.map(f => f.league))).sort()];
   const navItems = [
     ['Overview', LayoutDashboard], ['Match Analysis', BarChart3], ['Predictions', Crosshair], ['Performance', TrendingUp]
   ];
@@ -60,7 +60,7 @@ function App() {
       <div className="brand"><div className="brand-mark">EF</div><div><b>EF BET</b><span>INTELLIGENCE</span></div><button className="close-menu" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
       <div className="workspace-label">WORKSPACE</div>
       <nav>{navItems.map(([label, Icon]) => <button key={label} className={label === 'Match Analysis' ? 'nav-item active' : 'nav-item'} onClick={() => { if(label === 'Match Analysis') document.getElementById('analysis')?.scrollIntoView({behavior:'smooth'}); else document.getElementById('overview')?.scrollIntoView({behavior:'smooth'}); setMenuOpen(false); }}><Icon size={18}/><span>{label}</span></button>)}</nav>
-      <div className="sidebar-bottom"><div className="status-card"><span className="status-dot"/> System status <b>Starter build</b><small>Live data connection pending</small></div><div className="help"><CircleHelp size={17}/> Help & documentation</div></div>
+      <div className="sidebar-bottom"><div className="status-card"><span className="status-dot"/> System status <b>{loading ? "Connecting…" : apiError ? "Needs attention" : "Fixtures connected"}</b><small>{apiError ? "Check API configuration" : "API-Football feed"}</small></div><div className="help"><CircleHelp size={17}/> Help & documentation</div></div>
     </aside>
 
     <main className="main">
