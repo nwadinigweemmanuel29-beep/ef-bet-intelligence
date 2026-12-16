@@ -16,7 +16,7 @@ This repository contains the first responsive React + Vite dashboard scaffold.
 - Prediction market placeholders for 1X2, Double Chance, BTTS, Over/Under and Correct Score
 
 ### Important data note
-The current fixtures and statistics are illustrative demo data. They are not live fixtures, verified historical results, or genuine betting probabilities. A trusted football-data provider, backend validation, and transparent probability calculations must be connected before the prediction features are presented as real analysis.
+Fixtures are requested from API-Football through the Cloudflare Pages Function at /api/fixtures. The endpoint uses server-side API_FOOTBALL_KEY configuration and a five-minute cache to reduce provider requests. Team form, head-to-head statistics and genuine probability calculations are not yet connected; do not present placeholders as verified analysis.
 
 ## Run locally
 
@@ -37,3 +37,8 @@ npm run build
 3. Implement explainable probability calculations and confidence warnings.
 4. Add live/upcoming/today fixture handling and league prioritisation.
 5. Add tests, error states, caching and deployment configuration.
+
+
+## Deployment
+
+A deployment-trigger documentation update was made after rotating the API_FOOTBALL_KEY secret. Cloudflare Pages should rebuild from the main branch so the latest production deployment can read the updated secret.
