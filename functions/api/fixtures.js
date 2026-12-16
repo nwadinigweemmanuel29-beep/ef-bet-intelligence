@@ -17,8 +17,17 @@ export async function onRequestGet(context) {
   }).format(new Date());
   const date = requestedDate || todayInNigeria;
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
     return Response.json({ error: "Date must use YYYY-MM-DD format." }, { status: 400 });
+  }
+
+  // Cache each requested date for five minutes so page refreshes do not
+  // consume another API-Football request every time.
+  const cache = caches.default;
+  const cacheKey = new Request(new URL(`/api/fixtures?date=${date}`, url.origin).toString());
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    return cached;
   }
 
   try {
@@ -53,10 +62,12 @@ export async function onRequestGet(context) {
       awayGoals: item.goals?.away ?? null
     }));
 
-    return Response.json(
+    const response = Response.json(
       { date, timezone: "Africa/Lagos", count: fixtures.length, fixtures },
-      { headers: { "Cache-Control": "public, max-age=60, s-maxage=60" } }
+      { headers: { "Cache-Control": "public, max-age=300, s-maxage=300" } }
     );
+    context.waitUntil(cache.put(cacheKey, response.clone()));
+    return response;
   } catch {
     return Response.json(
       { error: "Unable to reach the football data provider. Please try again shortly." },
