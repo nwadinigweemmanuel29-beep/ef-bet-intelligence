@@ -9,26 +9,25 @@ export async function onRequestGet(context) {
 
   const url = new URL(context.request.url);
   const requestedDate = url.searchParams.get("date");
-  const todayInNigeria = new Intl.DateTimeFormat("en-CA", {
+  const dateParts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Africa/Lagos",
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
-  }).format(new Date());
+  }).formatToParts(new Date());
+  const part = (type) => dateParts.find((item) => item.type === type)?.value;
+  const todayInNigeria = `${part("year")}-${part("month")}-${part("day")}`;
   const date = requestedDate || todayInNigeria;
 
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)) {
     return Response.json({ error: "Date must use YYYY-MM-DD format." }, { status: 400 });
   }
 
-  // Cache each requested date for five minutes so page refreshes do not
-  // consume another API-Football request every time.
+  // Cache each requested date for five minutes to reduce provider requests.
   const cache = caches.default;
   const cacheKey = new Request(new URL(`/api/fixtures?date=${date}`, url.origin).toString());
   const cached = await cache.match(cacheKey);
-  if (cached) {
-    return cached;
-  }
+  if (cached) return cached;
 
   try {
     const apiUrl = new URL("https://v3.football.api-sports.io/fixtures");
