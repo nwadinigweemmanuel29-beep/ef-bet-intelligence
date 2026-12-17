@@ -23,7 +23,7 @@ export async function onRequestGet(context) {
     return Response.json({ error: "Date must use YYYY-MM-DD format." }, { status: 400 });
   }
 
-  // Cache each requested date for five minutes to reduce provider requests.
+  // Cache successful fixtures briefly so the dashboard can refresh live scores each minute.
   const cache = caches.default;
   const cacheKey = new Request(new URL(`/api/fixtures?date=${date}`, url.origin).toString());
   const cached = await cache.match(cacheKey);
@@ -40,10 +40,25 @@ export async function onRequestGet(context) {
     const payload = await upstream.json();
 
     if (!upstream.ok || (payload.errors && Object.keys(payload.errors).length > 0)) {
-      return Response.json(
-        { error: "The football data provider could not complete the fixtures request.", details: payload.errors || null },
-        { status: 502, headers: { "Cache-Control": "no-store" } }
+      const providerErrors = payload.errors || null;
+      const rateLimited = upstream.status === 429 || /rate.?limit|too many requests|requests per minute/i.test(JSON.stringify(providerErrors || ""));
+      const errorResponse = Response.json(
+        {
+          error: rateLimited
+            ? "The football data provider is rate-limiting requests. Please wait before retrying."
+            : "The football data provider could not complete the fixtures request.",
+          details: providerErrors
+        },
+        {
+          status: rateLimited ? 503 : 502,
+          headers: {
+            "Cache-Control": rateLimited ? "public, max-age=0, s-maxage=60" : "no-store",
+            ...(rateLimited ? { "Retry-After": "60" } : {})
+          }
+        }
       );
+      if (rateLimited) context.waitUntil(cache.put(cacheKey, errorResponse.clone()));
+      return errorResponse;
     }
 
     const fixtures = (payload.response || []).map((item) => ({
@@ -63,7 +78,7 @@ export async function onRequestGet(context) {
 
     const response = Response.json(
       { date, timezone: "Africa/Lagos", count: fixtures.length, fixtures },
-      { headers: { "Cache-Control": "public, max-age=300, s-maxage=300" } }
+      { headers: { "Cache-Control": "public, max-age=0, s-maxage=60" } }
     );
     context.waitUntil(cache.put(cacheKey, response.clone()));
     return response;
